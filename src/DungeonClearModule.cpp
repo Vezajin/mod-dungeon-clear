@@ -701,7 +701,7 @@ private:
 class DungeonClearZfStraySummonScript : public AllCreatureScript
 {
 public:
-    DungeonClearZfStraySummonScript() : AllCreatureScript("DungeonClearZfStraySummonScript") {}
+    DungeonClearZfStraySummonScript() : AllCreatureScript("DungeonClearZfStraySummonScript", { ALLCREATUREHOOK_ON_CREATURE_ADD_WORLD }) {}
 
     void OnCreatureAddWorld(Creature* creature) override
     {
@@ -755,7 +755,7 @@ public:
 class DungeonClearStratFallenCritterScript : public AllCreatureScript
 {
 public:
-    DungeonClearStratFallenCritterScript() : AllCreatureScript("DungeonClearStratFallenCritterScript") {}
+    DungeonClearStratFallenCritterScript() : AllCreatureScript("DungeonClearStratFallenCritterScript", { ALLCREATUREHOOK_ON_ALL_CREATURE_UPDATE }) {}
 
     void OnAllCreatureUpdate(Creature* creature, uint32 /*diff*/) override
     {
@@ -805,7 +805,7 @@ public:
 class DungeonClearIronHallGuardianScript : public AllCreatureScript
 {
 public:
-    DungeonClearIronHallGuardianScript() : AllCreatureScript("DungeonClearIronHallGuardianScript") {}
+    DungeonClearIronHallGuardianScript() : AllCreatureScript("DungeonClearIronHallGuardianScript", { ALLCREATUREHOOK_ON_ALL_CREATURE_UPDATE }) {}
 
     void OnAllCreatureUpdate(Creature* creature, uint32 /*diff*/) override
     {
