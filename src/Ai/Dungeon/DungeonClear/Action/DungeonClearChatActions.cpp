@@ -19,6 +19,7 @@
 #include "MotionMaster.h"
 #include "ObjectGuid.h"
 #include "Player.h"
+#include "StringConvert.h"
 #include "InstanceScript.h"
 #include "Ai/Dungeon/DungeonClear/Action/DcActionShared.h"
 #include "Ai/Dungeon/DungeonClear/Data/DungeonBossInfo.h"
@@ -1087,6 +1088,8 @@ bool DcGoAction::Execute(Event event)
     }
 
     bool isNumeric = !param.empty() && std::all_of(param.begin(), param.end(), ::isdigit);
+    // 0 matches no boss and no event. std::stoul would throw on a number that is too big.
+    uint32 const number = Acore::StringTo<uint32>(param).value_or(0);
     std::string query = param;
     std::transform(query.begin(), query.end(), query.begin(), ::tolower);
 
@@ -1095,9 +1098,8 @@ bool DcGoAction::Execute(Event event)
     {
         if (isNumeric)
         {
-            uint32 const entry = std::stoul(param);
             for (auto const& info : list)
-                if (info.entry == entry)
+                if (info.entry == number)
                     return &info;
         }
         for (auto const& info : list)
@@ -1165,7 +1167,7 @@ bool DcGoAction::Execute(Event event)
         for (DungeonEvent const* ev : DungeonEventRegistry::Conditional(bot->GetMapId(), goDifficulty))
         {
             bool keyMatch = isNumeric &&
-                std::stoul(param) == DungeonEventExecutor::ConditionalLatchKey(ev->id);
+                number == DungeonEventExecutor::ConditionalLatchKey(ev->id);
             std::string evName = ev->name;
             std::transform(evName.begin(), evName.end(), evName.begin(), ::tolower);
             bool nameMatch = !isNumeric && evName.find(query) != std::string::npos;
