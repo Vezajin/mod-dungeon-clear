@@ -1517,7 +1517,8 @@ Unit* DcTargeting::NearestHostileNearPoint(Player* bot, AiObjectContext* ctx,
                                            std::vector<uint32> const* entryFilter,
                                            Position const* rankFrom,
                                            ObjectGuid exclude,
-                                           Position const* awayFrom)
+                                           Position const* awayFrom,
+                                           bool reachableOnly)
 {
     if (!bot || !ctx || radius <= 0.0f)
         return nullptr;
@@ -1573,7 +1574,7 @@ Unit* DcTargeting::NearestHostileNearPoint(Player* bot, AiObjectContext* ctx,
         // on the same level — must be probed and rejected, not trusted. Without
         // this a conditional room event firing while the tank is elsewhere
         // EngageDirects through the dividing wall (Uldaman keeper hall).
-        if (!DcEngageGeometry::IsEngageReachable(bot, u))
+        if (reachableOnly && !DcEngageGeometry::IsEngageReachable(bot, u))
             continue;
         if (DcEngageGeometry::ClosedDoorBetween(bot, u->GetPositionX(),
                                                 u->GetPositionY(), u->GetPositionZ()))

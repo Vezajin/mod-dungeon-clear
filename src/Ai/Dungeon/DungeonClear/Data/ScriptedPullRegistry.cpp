@@ -17,6 +17,7 @@
 #include "Ai/Dungeon/DungeonClear/DcPullContext.h"
 #include "Ai/Dungeon/DungeonClear/DcValueKeys.h"
 #include "Ai/Dungeon/DungeonClear/Data/DungeonBossInfo.h"
+#include "Ai/Dungeon/DungeonClear/Util/DcEngageGeometry.h"
 #include "Ai/Dungeon/DungeonClear/Util/DcTargeting.h"
 #include "Playerbots.h"
 
@@ -498,10 +499,22 @@ namespace
     // THE BRAINWASHER PACK before the Bug Trio. Vem's path comes within 26yd of the pack's spawns,
     // so a fight there can draw the trio in. The camp is south of it on the route in, over 100yd
     // from that path. The pack may aggro the tank short of the stand spot; the drag to camp is the same.
+    //
+    // THE OBSIDIAN ERADICATORS below Skeram. Two walk the floor under his platform: waypoints 876520
+    // stay on it, at least 60yd from him, while 876530 loop round him, within 18yd, and only their
+    // points 18-21 are 50yd or more away. Following that one wakes him, so the tank waits on the lower
+    // floor, on 876520's own points, while the one to tag is within 50yd of him. That keeps the tank from
+    // following it up; it does not stop either one from aggroing the waiting tank.
     uint32 constexpr AQ40_MAP         = 531;
+    uint32 constexpr AQ40_SKERAM      = 15263;
+    uint32 constexpr AQ40_ERADICATOR  = 15262;
     uint32 constexpr AQ40_VEM         = 15544;
     uint32 constexpr AQ40_GUARDIAN    = 15233;
     uint32 constexpr AQ40_BRAINWASHER = 15247;
+
+    float constexpr AQ40_SKERAM_X = -8346.05f, AQ40_SKERAM_Y = 2080.98f, AQ40_SKERAM_Z = 125.73f;
+    // His aggro reach against a level-60 raid is ~42yd.
+    float constexpr AQ40_SKERAM_KEEP_OFF = 50.0f;
 
     void AddTempleOfAhnQirajRows(std::vector<ScriptedPullStage>& t)
     {
@@ -519,6 +532,31 @@ namespace
         s.armRadius  = 58.0f;
         s.entries    = {AQ40_GUARDIAN, AQ40_BRAINWASHER};
         t.push_back(s);
+
+        ScriptedPullStage e;
+        e.mapId       = AQ40_MAP;
+        e.bossEntry   = AQ40_SKERAM;
+        e.order       = 1;
+        e.name        = "Ahn'Qiraj — the Obsidian Eradicators below Skeram";
+        // On the ramp in, about 100yd from Skeram.
+        e.campX       = -8270.0f;  e.campY  = 2145.0f;  e.campZ  = 123.80f;
+        e.standX      = -8277.97f; e.standY = 2116.79f; e.standZ = 118.30f;
+        // Set, so a waiting tank holds this spot instead of stepping away from a member that walks up.
+        e.waitX       = e.standX;  e.waitY  = e.standY; e.waitZ  = e.standZ;
+        // Tag the one furthest from him first.
+        e.avoidX      = AQ40_SKERAM_X; e.avoidY = AQ40_SKERAM_Y; e.avoidZ = AQ40_SKERAM_Z;
+        // Both paths on both floors, not the third Eradicator by the entrance.
+        e.packX       = -8335.0f;  e.packY  = 2090.0f;  e.packZ  = 131.5f;
+        e.packRadius  = 75.0f;
+        e.packZBand   = 20.0f;
+        // Latches only past the end of the third Eradicator's path (880740), not on the way in. That does
+        // not make sure it is dead.
+        e.armX        = -8295.0f;  e.armY   = 2095.0f;  e.armZ   = 118.30f;
+        e.armRadius   = 30.0f;
+        e.entries       = {AQ40_ERADICATOR};
+        e.gateBossEntry = AQ40_SKERAM;
+        e.gateKeepOff   = AQ40_SKERAM_KEEP_OFF;
+        t.push_back(e);
     }
 
     // --- Blackwing Lair (469) — the rooms before Ebonroc ------------------------
@@ -929,10 +967,15 @@ Unit* ScriptedPullRegistry::NearestPackMember(Player* bot, AiObjectContext* ctx,
     DcPullContext const& pull = ctx->GetValue<DcPullContext&>(DcKey::PullContext)->Get();
     Position const stand(s.standX, s.standY, s.standZ);
     Position const avoid(s.avoidX, s.avoidY, s.avoidZ);
-    return DcTargeting::NearestHostileNearPoint(bot, ctx, s.packX, s.packY, s.packZ,
-                                                s.packRadius, s.packZBand, &s.entries,
-                                                &stand, pull.abortTarget,
-                                                s.HasAvoidAnchor() ? &avoid : nullptr);
+    auto const find = [&](bool reachableOnly)
+    {
+        return DcTargeting::NearestHostileNearPoint(bot, ctx, s.packX, s.packY, s.packZ,
+                                                    s.packRadius, s.packZBand, &s.entries,
+                                                    &stand, pull.abortTarget,
+                                                    s.HasAvoidAnchor() ? &avoid : nullptr, reachableOnly);
+    };
+    Unit* const member = find(true);
+    return member || s.gateKeepOff <= 0.0f ? member : find(false);
 }
 
 ScriptedPullStage const* ScriptedPullRegistry::DueStage(Player* bot, AiObjectContext* ctx)
@@ -992,13 +1035,22 @@ bool ScriptedPullRegistry::IsStageTarget(ScriptedPullStage const& s, Unit const*
            InPack(s, u->GetPositionX(), u->GetPositionY(), u->GetPositionZ());
 }
 
-bool ScriptedPullRegistry::GateHolds(Player* bot, AiObjectContext* ctx, ScriptedPullStage const& s)
+bool ScriptedPullRegistry::GateHolds(Player* bot, AiObjectContext* ctx, ScriptedPullStage const& s, Unit* pack)
 {
     if (!bot || !ctx || !s.gateBossEntry)
         return false;
     Creature const* const boss = DcTargeting::GetLiveBoss(bot, ctx, s.gateBossEntry);
     if (!boss)
         return false;
+    // A keep-off row holds for the member to tag, not for the boss's path.
+    if (s.gateKeepOff > 0.0f)
+    {
+        if (!pack)
+            return boss->IsAlive();
+        return DcKeepOffHolds(boss->IsAlive(), boss->GetPositionX(), boss->GetPositionY(), pack->GetPositionX(),
+                              pack->GetPositionY(), s.gateKeepOff,
+                              [&] { return DcEngageGeometry::IsEngageReachable(bot, pack); });
+    }
     DcPatrolBoss seen{boss->IsAlive(),      boss->IsInCombat(),   boss->isMoving(),
                       boss->GetPositionX(), boss->GetPositionY(), boss->GetOrientation()};
     if (boss->GetMotionMaster()->GetCurrentMovementGeneratorType() == WAYPOINT_MOTION_TYPE)

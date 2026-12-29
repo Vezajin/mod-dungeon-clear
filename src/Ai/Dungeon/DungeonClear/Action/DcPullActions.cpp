@@ -1203,10 +1203,10 @@ bool DungeonClearPullAction::Execute(Event /*event*/)
                 return false;
             }
 
-            // A gated stage waits for its boss at the hold point: the leg walks there, waits
-            // and steps back to it if he turns, and tags only once he is walking away. Read
-            // each tick; once the tag has landed the pack is already coming. A pack no stage
-            // has latched is held where it stands.
+            // A gated stage waits at the hold point: the leg walks there, waits and steps back
+            // to it, and tags only once the gate opens.
+            // Read each tick; once the tag has landed the pack is already coming. A pack no stage has
+            // latched is held where it stands.
             if (ScriptedPullStage const* const stage = PatrolGateStage(bot, pull, trash))
             {
                 bool const tagged = pull.tagTarget == trash->GetGUID();

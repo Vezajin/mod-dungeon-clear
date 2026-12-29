@@ -270,6 +270,7 @@ struct DcPullContext
     uint32      gateHeldAtStand = 0;             // gateHeldMs when the tank reached the stand spot
     uint32      gateWaitMs = 0;                  // last ms any path held (`dc status`)
     uint32      gateWaitEntry = 0;               // the boss that held it
+    bool        gateWaitForPack = false;         // the boss stands still and the pack walks (gateKeepOff)
     uint32      gateTraceMs = 0;                 // last ms the hold was traced
     uint32      strandLookMs = 0;                // last ms stranded-recovery looked while a gated
                                                  // stage held the driver at its hold point; 0 = not

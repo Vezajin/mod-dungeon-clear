@@ -368,7 +368,7 @@ namespace
         bool const packEngaged =
             (pack && pack->IsInCombat()) ||
             (victim && victim->IsInCombat() && ScriptedPullRegistry::GatedStageOf(victim) == &stage);
-        bool const holds = DcPatrolGateBinds(ScriptedPullRegistry::GateHolds(bot, context, stage), packEngaged);
+        bool const holds = DcPatrolGateBinds(ScriptedPullRegistry::GateHolds(bot, context, stage, pack), packEngaged);
         pull.NoteGateHold(holds, now);
         if (!holds)
         {
@@ -378,10 +378,11 @@ namespace
 
         pull.gateWaitMs = now;
         pull.gateWaitEntry = stage.gateBossEntry;
+        pull.gateWaitForPack = stage.gateKeepOff > 0.0f;
         if (!pull.gateTraceMs || now - pull.gateTraceMs >= DC_PATROL_GATE_TRACE_MS)
         {
             pull.gateTraceMs = now;
-            DC_PULL_TRACE("[DC:{}] patrol gate: stage [{}] waits for boss {} to walk away", bot->GetName(),
+            DC_PULL_TRACE("[DC:{}] patrol gate: stage [{}] holds for boss {}", bot->GetName(),
                           stage.name ? stage.name : "?", stage.gateBossEntry);
         }
         return true;

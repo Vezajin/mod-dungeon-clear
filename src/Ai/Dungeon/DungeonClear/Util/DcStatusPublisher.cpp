@@ -209,8 +209,10 @@ std::string DcStatusPublisher::GateWaitDetail(PlayerbotAI* botAI)
     if (!pull.gateWaitMs || GetMSTimeDiffToNow(pull.gateWaitMs) > DC_PATROL_GATE_STATUS_MS)
         return {};
     Creature const* const gateBoss = DcTargeting::GetLiveBoss(bot, context, pull.gateWaitEntry);
-    return "Waiting for " + (gateBoss ? std::string(gateBoss->GetName()) : std::string("the boss")) +
-           " to walk away before pulling.";
+    std::string const name = gateBoss ? std::string(gateBoss->GetName()) : std::string("the boss");
+    if (pull.gateWaitForPack)
+        return "Waiting for the patrol to leave " + name + " before pulling.";
+    return "Waiting for " + name + " to walk away before pulling.";
 }
 
 std::string DcStatusPublisher::BuildStatusPayload(PlayerbotAI* botAI)

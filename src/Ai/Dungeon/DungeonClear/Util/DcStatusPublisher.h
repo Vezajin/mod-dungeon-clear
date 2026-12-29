@@ -33,8 +33,8 @@ public:
     // TickStatusPushes is the throttled detector driven from the world tick.
     static std::string BuildStatusPayload(PlayerbotAI* botAI);
 
-    // "Waiting for <boss> to walk away before pulling." while a patrol gate holds the
-    // pull, else empty. Shared by the STATUS payload and the chat reply of `dc status`.
+    // What the tank waits for while a patrol gate holds the pull, else empty. Shared by the
+    // STATUS payload and the chat reply of `dc status`.
     static std::string GateWaitDetail(PlayerbotAI* botAI);
 
     // Unconditionally send the current STATUS payload and refresh the

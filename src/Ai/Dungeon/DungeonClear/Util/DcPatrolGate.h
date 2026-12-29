@@ -51,6 +51,15 @@ inline bool DcPatrolGateHolds(DcPatrolGate const& g, DcPatrolBoss const& b)
     return g.walkAway && (!b.moving || std::cos(b.orientation) * dx + std::sin(b.orientation) * dy <= 0.0f);
 }
 
+// The other way round: the boss stands and the pack walks. True while the pack is within `keepOff` of
+// him, or out of reach; the reach probe runs only when the distance does not hold.
+template <typename Reachable>
+bool DcKeepOffHolds(bool bossAlive, float bossX, float bossY, float packX, float packY, float keepOff,
+                    Reachable packReachable)
+{
+    return bossAlive && (std::hypot(packX - bossX, packY - bossY) < keepOff || !packReachable());
+}
+
 // `elapsedMs` with the time the gate held taken out, for every timer that ends in a tag
 // or a walk-in: waiting for the boss must not run them down.
 inline std::uint32_t DcPatrolGateElapsed(std::uint32_t elapsedMs, std::uint32_t heldMs)

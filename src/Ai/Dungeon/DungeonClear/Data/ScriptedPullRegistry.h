@@ -309,6 +309,12 @@ struct ScriptedPullStage
     // gives up waiting is that pull. 0 => no gate; every row without one is unchanged.
     uint32 gateBossEntry{0};
     DcPatrolGate gate{};
+
+    // A BOSS WHO STANDS STILL, WITH A PACK THAT WALKS PAST HIM. Nonzero => `gate` is not read: the
+    // stage holds while the member it would tag is within `gateKeepOff` yards of `gateBossEntry`, or
+    // no direct enough route leads to it, and such a member still counts as up, so the run does not
+    // walk past it.
+    float gateKeepOff{0.0f};
 };
 
 // Vertical tolerance, in yards, for the arm-range test (a bot on the room's floor
@@ -784,14 +790,15 @@ public:
     // stage. Everything on the per-tick path goes through
     // DcTickMemoAccess::ScriptedStage instead, which memoises this within the tick.
     static ScriptedPullStage const* DueStage(Player* bot, AiObjectContext* ctx);
-    // Nearest live, reachable pack member of `s` — the pull target for the stage.
+    // Nearest live, reachable pack member of `s` — the pull target for the stage. A row with
+    // `gateKeepOff` falls back to a live member it has no direct enough route to.
     static Unit* NearestPackMember(Player* bot, AiObjectContext* ctx,
                                    ScriptedPullStage const& s);
 
     // --- patrol gate ------------------------------------------------------
-    // Can `s`'s gate boss reach its pack right now? False for a row without a gate,
+    // Can `s`'s gate boss join a pull of `pack` right now? False for a row without a gate,
     // and when he is dead or not loaded.
-    static bool GateHolds(Player* bot, AiObjectContext* ctx, ScriptedPullStage const& s);
+    static bool GateHolds(Player* bot, AiObjectContext* ctx, ScriptedPullStage const& s, Unit* pack);
     // The gated row whose pack `u` is a member of (entry and volume), holding or not,
     // or nullptr. How the walk-in engage tells a gated pack from any other mob.
     static ScriptedPullStage const* GatedStageOf(Unit const* u);
